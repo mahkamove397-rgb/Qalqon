@@ -1,0 +1,237 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+enum RoleName {
+ SUPER_ADMIN
+ ADMIN
+ OFFICER
+}
+enum ReviewStatus {
+ PENDING
+ CONFIRMED
+ REJECTED
+ CORRECTED
+}
+enum StudentStatus {
+ ACTIVE
+ GRADUATED
+ SUSPENDED
+}
+model Role {
+ id RoleName @id
+ users User[]
+ @@map("roles")
+}
+model University {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ retentionDays Int @default(365)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ users User[]
+ faculties Faculty[]
+ rules UniversityRule[]
+ students Student[]
+ auditLogs AuditLog[]
+ @@map("universities")
+}
+model Faculty {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ university University @relation(fields:[universityId], references:[id])
+ name String
+ departments Department[]
+ users User[]
+ students Student[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([universityId,name])
+ @@unique([id,universityId])
+ @@map("faculties")
+}
+model Department {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ facultyId String @db.Uuid
+ faculty Faculty @relation(fields:[facultyId,universityId], references:[id,universityId])
+ name String
+ groups AcademicGroup[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([facultyId,name])
+ @@unique([id,universityId])
+ @@map("departments")
+}
+model AcademicGroup {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ departmentId String @db.Uuid
+ department Department @relation(fields:[departmentId,universityId], references:[id,universityId])
+ name String
+ students Student[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([departmentId,name])
+ @@unique([id,universityId])
+ @@map("academic_groups")
+}
+model User {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ university University @relation(fields:[universityId], references:[id])
+ facultyId String? @db.Uuid
+ faculty Faculty? @relation(fields:[facultyId,universityId], references:[id,universityId])
+ roleId RoleName
+ role Role @relation(fields:[roleId], references:[id])
+ email String @unique
+ username String @unique
+ name String
+ passwordHash String
+ active Boolean @default(true)
+ canUpload Boolean @default(false)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ sessions Session[]
+ reports Violation[] @relation("Reporter")
+ reviews ViolationRevision[]
+ auditLogs AuditLog[]
+ notifications Notification[]
+ challenges Challenge[]
+ @@unique([id,universityId])
+ @@index([universityId,facultyId])
+ @@map("users")
+}
+model Session {
+ id String @id @default(uuid()) @db.Uuid
+ tokenHash String @unique
+ userId String @db.Uuid
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ expiresAt DateTime
+ createdAt DateTime @default(now())
+ @@index([expiresAt])
+ @@map("sessions")
+}
+model Student {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ university University @relation(fields:[universityId], references:[id])
+ facultyId String @db.Uuid
+ faculty Faculty @relation(fields:[facultyId,universityId], references:[id,universityId])
+ groupId String @db.Uuid
+ group AcademicGroup @relation(fields:[groupId,universityId], references:[id,universityId])
+ studentNumber String
+ firstName String
+ lastName String
+ middleName String?
+ fieldOfStudy String
+ year Int
+ status StudentStatus @default(ACTIVE)
+ photo Bytes?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ archivedAt DateTime?
+ violations Violation[]
+ @@unique([universityId,studentNumber])
+ @@unique([id,universityId])
+ @@index([universityId,facultyId,year,groupId])
+ @@index([universityId,lastName,firstName])
+ @@index([archivedAt])
+ @@map("students")
+}
+model UniversityRule {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ university University @relation(fields:[universityId], references:[id])
+ title String
+ active Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ violations Violation[]
+ @@unique([universityId,title])
+ @@unique([id,universityId])
+ @@map("university_rules")
+}
+model Violation {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ studentId String @db.Uuid
+ student Student @relation(fields:[studentId,universityId], references:[id,universityId], onDelete:Cascade)
+ ruleId String @db.Uuid
+ rule UniversityRule @relation(fields:[ruleId,universityId], references:[id,universityId])
+ reporterId String @db.Uuid
+ reporter User @relation("Reporter",fields:[reporterId,universityId], references:[id,universityId])
+ occurredAt DateTime
+ description String
+ status ReviewStatus @default(PENDING)
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ evidence EvidenceFile[]
+ revisions ViolationRevision[]
+ challenges Challenge[]
+ @@index([universityId,status,occurredAt])
+ @@index([studentId,status,occurredAt])
+ @@map("violations")
+}
+model EvidenceFile {
+ id String @id @default(uuid()) @db.Uuid
+ violationId String @db.Uuid
+ violation Violation @relation(fields:[violationId], references:[id], onDelete:Cascade)
+ data Bytes
+ mimeType String @default("image/jpeg")
+ createdAt DateTime @default(now())
+ @@index([violationId])
+ @@map("evidence_files")
+}
+model ViolationRevision {
+ id String @id @default(uuid()) @db.Uuid
+ violationId String @db.Uuid
+ violation Violation @relation(fields:[violationId], references:[id], onDelete:Cascade)
+ reviewerId String @db.Uuid
+ reviewer User @relation(fields:[reviewerId], references:[id])
+ reason String
+ before Json
+ after Json
+ createdAt DateTime @default(now())
+ @@index([violationId,createdAt])
+ @@map("violation_revisions")
+}
+model Challenge {
+ id String @id @default(uuid()) @db.Uuid
+ violationId String @db.Uuid
+ violation Violation @relation(fields:[violationId], references:[id], onDelete:Cascade)
+ authorId String @db.Uuid
+ author User @relation(fields:[authorId], references:[id])
+ reason String
+ resolvedAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([violationId,resolvedAt])
+ @@map("challenges")
+}
+model AuditLog {
+ id String @id @default(uuid()) @db.Uuid
+ universityId String @db.Uuid
+ university University @relation(fields:[universityId], references:[id])
+ actorId String? @db.Uuid
+ actor User? @relation(fields:[actorId], references:[id])
+ action String
+ targetId String?
+ metadata Json?
+ createdAt DateTime @default(now())
+ @@index([universityId,createdAt])
+ @@map("audit_logs")
+}
+model Notification {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @db.Uuid
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ message String
+ readAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([userId,createdAt])
+ @@map("notifications")
+}

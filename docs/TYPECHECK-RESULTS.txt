@@ -1,0 +1,15 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> qalqon@1.0.0 typecheck
+> npm run typecheck -w backend && npm run typecheck -w mobile
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> @qalqon/backend@1.0.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> @qalqon/mobile@1.0.0 typecheck
+> tsc --noEmit
+

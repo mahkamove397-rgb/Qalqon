@@ -1,0 +1,28 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> qalqon@1.0.0 test
+> npm run test -w backend
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> @qalqon/backend@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/scratch/eee6b2e7c5c0/qalqon/backend
+
+ ✓ tests/api.test.ts (7 tests) 29774ms
+   ✓ API: PostgreSQL integratsiya > ochiq API, noto‘g‘ri login, officer yozish taqiqi  414ms
+   ✓ API: PostgreSQL integratsiya > talaba CRUD va universitet/fakultet ajratilishi  2485ms
+   ✓ API: PostgreSQL integratsiya > suratlar yopiq, rasm bo‘lmagan fayllar rad etiladi  1086ms
+   ✓ API: PostgreSQL integratsiya > qayd, dalil, tekshirish va tuzatish hayot sikli  6986ms
+   ✓ API: PostgreSQL integratsiya > ikki holat qizil, rad etish hisobni kamaytiradi, o‘zini tekshirish taqiqlangan  5611ms
+   ✓ API: PostgreSQL integratsiya > hisobot, bildirishnoma, audit va ma’lumotnoma endpointlari  5558ms
+   ✓ API: PostgreSQL integratsiya > xodimlar, sessiyani bekor qilish, parol va saqlash nazorati  3716ms
+ ✓ tests/policy.test.ts (3 tests) 5ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  12:09:03
+   Duration  31.18s (transform 259ms, setup 0ms, collect 724ms, tests 29.78s, environment 0ms, prepare 219ms)
+
